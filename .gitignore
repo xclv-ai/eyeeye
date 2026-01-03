@@ -7,9 +7,6 @@ index_backup.html
 # System files
 .DS_Store
 
-# Claude AI files
-.claude/
-
 # Documentation (internal only)
 todo.md
 analysis.md
