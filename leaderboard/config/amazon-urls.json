@@ -1,0 +1,25 @@
+{
+  "region": "US",
+  "domain": "amazon.com",
+  "category": {
+    "name": "Beauty & Personal Care",
+    "id": "3760911",
+    "path": "beauty"
+  },
+  "urls": {
+    "bestSellers": "https://www.amazon.com/Best-Sellers-Beauty-Personal-Care/zgbs/beauty",
+    "moversShakers": "https://www.amazon.com/gp/movers-and-shakers/beauty"
+  },
+  "pagination": {
+    "bestSellers": {
+      "page2": "https://www.amazon.com/Best-Sellers-Beauty-Personal-Care/zgbs/beauty/ref=zg_bs_pg_2_beauty?_encoding=UTF8&pg=2"
+    },
+    "moversShakers": {
+      "page2": "https://www.amazon.com/gp/movers-and-shakers/beauty/ref=zg_bsms_pg_2_beauty?_encoding=UTF8&pg=2"
+    }
+  },
+  "limits": {
+    "topN": 15,
+    "scrapePerPage": 50
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "name": "Amazon Best Sellers & Monthly Aggregation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "1st of Month 8 AM UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://app.scrapingbee.com/api/v1/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "https://www.amazon.com/Best-Sellers-Beauty-Personal-Care/zgbs/beauty"
+            },
+            {
+              "name": "render_js",
+              "value": "true"
+            },
+            {
+              "name": "premium_proxy",
+              "value": "true"
+            },
+            {
+              "name": "country_code",
+              "value": "us"
+            },
+            {
+              "name": "wait",
+              "value": "3000"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "scrapingbee-bestsellers",
+      "name": "ScrapingBee - Best Sellers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ScrapingBee API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Amazon Best Sellers HTML\nconst cheerio = require('cheerio');\n\nconst html = $input.first().json.data || $input.first().json;\n\nfunction parseBestSellersPage(html) {\n  const $ = cheerio.load(html);\n  const products = [];\n  \n  $('[data-asin]').each((index, element) => {\n    const $el = $(element);\n    const asin = $el.attr('data-asin');\n    \n    if (!asin || asin.length < 10) return;\n    \n    // Extract rank from badge\n    const rankText = $el.find('.zg-bdg-text').text().trim();\n    const rank = parseInt(rankText.replace('#', '')) || index + 1;\n    \n    // Extract title\n    const title = $el.find('a.a-link-normal span div').first().text().trim() ||\n                  $el.find('.p13n-sc-truncate').text().trim() ||\n                  $el.find('._cDEzb_p13n-sc-css-line-clamp-1_1Fn1y').text().trim();\n    \n    // Extract price\n    const priceText = $el.find('.a-price .a-offscreen').first().text().trim();\n    const price = parseFloat(priceText.replace('$', '').replace(',', '')) || null;\n    \n    // Extract rating\n    const ratingText = $el.find('.a-icon-star-small .a-icon-alt').text().trim();\n    const rating = parseFloat(ratingText.split(' ')[0]) || null;\n    \n    // Extract review count\n    const reviewText = $el.find('.a-size-small span').last().text().trim();\n    const reviewCount = parseInt(reviewText.replace(/,/g, '')) || null;\n    \n    // Extract image\n    const imageUrl = $el.find('img').attr('src') || null;\n    \n    products.push({\n      rank,\n      asin,\n      title: title || 'Unknown',\n      price,\n      rating,\n      reviewCount,\n      bsr: rank,\n      hasAplus: null,\n      url: `https://www.amazon.com/dp/${asin}`,\n      imageUrl,\n      scrapedAt: new Date().toISOString()\n    });\n  });\n  \n  return products;\n}\n\nconst products = parseBestSellersPage(html)\n  .sort((a, b) => a.rank - b.rank)\n  .slice(0, 50);\n\nconst today = new Date();\n// Get previous month for the period\nconst prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);\nconst period = prevMonth.toISOString().substring(0, 7);\n\nreturn [{\n  json: {\n    period,\n    category: 'Beauty & Personal Care',\n    source: 'best-sellers',\n    scrapedAt: new Date().toISOString(),\n    products: products.slice(0, 15) // Top 15\n  }\n}];"
+      },
+      "id": "parse-bestsellers",
+      "name": "Parse Best Sellers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/data/best-sellers/' + $json.period + '.json' }}",
+        "fileContent": "={{ JSON.stringify($json, null, 2) }}"
+      },
+      "id": "save-bestsellers",
+      "name": "Save Best Sellers JSON",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate previous month's daily Movers & Shakers data\nconst fs = require('fs');\nconst path = require('path');\n\nconst today = new Date();\nconst prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);\nconst period = prevMonth.toISOString().substring(0, 7);\n\n// This is a placeholder - adjust path based on your setup\n// In n8n, you might use Read Binary Files or a different approach\nconst dailyDir = `/data/movers-shakers/daily/`;\n\n// Simulated aggregation logic\n// In practice, you'd read all files matching the period\nconst aggregatedProducts = new Map();\nconst filesProcessed = [];\n\n// For each daily file in the previous month:\n// 1. Read the JSON\n// 2. For each product, increment appearance count\n// 3. Sum up percentChange for scoring\n\n// Since we can't directly read files in this template,\n// this node should be customized based on your n8n setup.\n// Options:\n// 1. Use n8n's Read Binary Files node\n// 2. Store data in a database instead\n// 3. Use n8n's internal storage\n\n// Placeholder output structure:\nreturn [{\n  json: {\n    period,\n    category: 'Beauty & Personal Care',\n    source: 'movers-shakers',\n    scrapedAt: new Date().toISOString(),\n    aggregatedFrom: filesProcessed,\n    note: 'CUSTOMIZE: This node needs to read daily files and aggregate them',\n    products: []\n  }\n}];"
+      },
+      "id": "aggregate-movers",
+      "name": "Aggregate Monthly Movers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 200],
+      "notes": "Customize this to read your daily files"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/data/movers-shakers/' + $json.period + '.json' }}",
+        "fileContent": "={{ JSON.stringify($json, null, 2) }}"
+      },
+      "id": "save-movers-monthly",
+      "name": "Save Monthly Movers JSON",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [440, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine Best Sellers and Movers & Shakers\nconst bestSellers = $('Save Best Sellers JSON').first().json;\nconst moversShakers = $('Save Monthly Movers JSON').first().json;\n\nconst period = bestSellers.period;\n\n// Merge products, marking source\nconst combined = {\n  period,\n  category: 'Beauty & Personal Care',\n  source: 'combined',\n  scrapedAt: new Date().toISOString(),\n  bestSellers: bestSellers.products,\n  moversShakers: moversShakers.products,\n  // Quick ASIN lookup format\n  asins: {\n    bestSellers: bestSellers.products.map(p => p.asin),\n    moversShakers: moversShakers.products.map(p => p.asin)\n  }\n};\n\nreturn [{ json: combined }];"
+      },
+      "id": "combine-data",
+      "name": "Combine Both Lists",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 100]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/data/combined/' + $json.period + '.json' }}",
+        "fileContent": "={{ JSON.stringify($json, null, 2) }}"
+      },
+      "id": "save-combined",
+      "name": "Save Combined JSON",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [880, 100]
+    }
+  ],
+  "connections": {
+    "1st of Month 8 AM UTC": {
+      "main": [
+        [
+          {
+            "node": "ScrapingBee - Best Sellers",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aggregate Monthly Movers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ScrapingBee - Best Sellers": {
+      "main": [
+        [
+          {
+            "node": "Parse Best Sellers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Best Sellers": {
+      "main": [
+        [
+          {
+            "node": "Save Best Sellers JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Best Sellers JSON": {
+      "main": [
+        [
+          {
+            "node": "Combine Both Lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Monthly Movers": {
+      "main": [
+        [
+          {
+            "node": "Save Monthly Movers JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Monthly Movers JSON": {
+      "main": [
+        [
+          {
+            "node": "Combine Both Lists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "amazon",
+      "id": "1"
+    },
+    {
+      "name": "leaderboard",
+      "id": "2"
+    }
+  ],
+  "meta": {
+    "instanceId": "eyeeye-leaderboard"
+  }
+}
