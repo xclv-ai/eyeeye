@@ -1,0 +1,174 @@
+{
+  "name": "Enrich Products with A+ Content Check",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Load the combined JSON and extract ASINs to check\n// This is a template - customize the file path\n\n// Example: Read from input or hardcode for testing\nconst asinsToCheck = [\n  // Add ASINs here or pass from previous node\n];\n\nreturn asinsToCheck.map(asin => ({ json: { asin } }));"
+      },
+      "id": "get-asins",
+      "name": "Get ASINs to Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "delayBetweenBatches": 2000
+        }
+      },
+      "id": "loop-asins",
+      "name": "Loop ASINs (Rate Limited)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://app.scrapingbee.com/api/v1/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "=https://www.amazon.com/dp/{{ $json.asin }}"
+            },
+            {
+              "name": "render_js",
+              "value": "true"
+            },
+            {
+              "name": "premium_proxy",
+              "value": "true"
+            },
+            {
+              "name": "country_code",
+              "value": "us"
+            },
+            {
+              "name": "wait",
+              "value": "2000"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "scrapingbee-product",
+      "name": "ScrapingBee - Product Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "ScrapingBee API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Check for A+ content in the product page HTML\nconst cheerio = require('cheerio');\n\nconst asin = $('Loop ASINs (Rate Limited)').first().json.asin;\nconst html = $input.first().json.data || $input.first().json;\n\nconst $ = cheerio.load(html);\n\n// A+ content selectors\nconst aplusSelectors = [\n  '#aplus',\n  '#aplus_feature_div',\n  '.aplus-v2',\n  '#aplus-3p-module',\n  '.apm-tablemodule',\n  '#aplus_feature_div .a-section'\n];\n\nlet hasAplus = false;\nfor (const selector of aplusSelectors) {\n  if ($(selector).length > 0) {\n    hasAplus = true;\n    break;\n  }\n}\n\n// Extract additional product details\nconst title = $('#productTitle').text().trim();\nconst brand = $('#bylineInfo').text().trim().replace('Visit the ', '').replace(' Store', '');\n\nreturn [{\n  json: {\n    asin,\n    hasAplus,\n    title: title || null,\n    brand: brand || null,\n    checkedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "check-aplus",
+      "name": "Check A+ Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "aggregate-results",
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [1100, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get ASINs to Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ASINs to Check": {
+      "main": [
+        [
+          {
+            "node": "Loop ASINs (Rate Limited)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop ASINs (Rate Limited)": {
+      "main": [
+        [
+          {
+            "node": "ScrapingBee - Product Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ScrapingBee - Product Page": {
+      "main": [
+        [
+          {
+            "node": "Check A+ Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check A+ Content": {
+      "main": [
+        [
+          {
+            "node": "Loop ASINs (Rate Limited)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "instanceId": "eyeeye-leaderboard"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "version": "2026-01",
+  "note": "Amazon may change selectors. Update this file if scraping breaks.",
+  "bestSellers": {
+    "productGrid": "#gridItemRoot",
+    "productItem": "[data-asin]",
+    "asin": {
+      "attribute": "data-asin"
+    },
+    "rank": ".zg-bdg-text",
+    "title": "a.a-link-normal span div",
+    "price": ".a-price .a-offscreen",
+    "rating": ".a-icon-star-small .a-icon-alt",
+    "reviewCount": ".a-size-small span:last-child",
+    "image": ".a-section img",
+    "link": "a.a-link-normal"
+  },
+  "moversShakers": {
+    "productGrid": "#gridItemRoot",
+    "productItem": "[data-asin]",
+    "asin": {
+      "attribute": "data-asin"
+    },
+    "rank": ".zg-bdg-text",
+    "percentChange": ".zg-percent-change",
+    "title": "a.a-link-normal span div",
+    "price": ".a-price .a-offscreen",
+    "rating": ".a-icon-star-small .a-icon-alt",
+    "reviewCount": ".a-size-small span:last-child",
+    "image": ".a-section img",
+    "link": "a.a-link-normal"
+  },
+  "productPage": {
+    "aplusContent": "#aplus, #aplus_feature_div, .aplus-v2",
+    "title": "#productTitle",
+    "brand": "#bylineInfo",
+    "price": ".a-price .a-offscreen",
+    "rating": "#acrPopover",
+    "reviewCount": "#acrCustomerReviewText",
+    "description": "#productDescription",
+    "features": "#feature-bullets"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Amazon Product Leaderboard Entry",
+  "type": "object",
+  "required": ["rank", "asin", "title", "scrapedAt"],
+  "properties": {
+    "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Position in the leaderboard"
+    },
+    "asin": {
+      "type": "string",
+      "pattern": "^B[A-Z0-9]{9}$",
+      "description": "Amazon Standard Identification Number"
+    },
+    "title": {
+      "type": "string",
+      "description": "Product title"
+    },
+    "brand": {
+      "type": ["string", "null"],
+      "description": "Brand name"
+    },
+    "price": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Current price in USD"
+    },
+    "rating": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 5,
+      "description": "Average star rating"
+    },
+    "reviewCount": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Total number of reviews"
+    },
+    "bsr": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Best Sellers Rank in category"
+    },
+    "percentChange": {
+      "type": ["number", "null"],
+      "description": "Percentage change in rank (for Movers & Shakers)"
+    },
+    "hasAplus": {
+      "type": ["boolean", "null"],
+      "description": "Whether product has A+ content"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Product detail page URL"
+    },
+    "imageUrl": {
+      "type": ["string", "null"],
+      "format": "uri",
+      "description": "Main product image URL"
+    },
+    "appearances": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of times appeared in daily scrapes (for monthly aggregation)"
+    },
+    "scrapedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when data was scraped"
+    }
+  }
+}
